@@ -1,0 +1,14 @@
+course-registration:
+  students:
+    - student-id: S001
+      student-name: Asha Rao
+      completed-course-codes: [CS101]
+    - student-id: S002
+      student-name: Ben Thomas
+      completed-course-codes: [CS101, MATH101]
+    - student-id: S003
+      student-name: Chinmay Shah
+      completed-course-codes: [MATH101]
+    - student-id: S004
+      student-name: Divya Sen
+      completed-course-codes: []

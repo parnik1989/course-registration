@@ -1,0 +1,88 @@
+package com.example.courseregistration.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.courseregistration.dto.CreateCourseRequest;
+import com.example.courseregistration.service.CourseService;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class EnrollmentControllerTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private CourseService courses;
+
+    @Test
+    void enrollsWaitlistsRejectsAndPromotesThroughHttp() throws Exception {
+        String courseId = courses.createCourse(
+                new CreateCourseRequest("TEST-ENROLL", "Enrollment test", 2, List.of())).courseId().toString();
+        enroll("S001", courseId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("ENROLLED"));
+        enroll("S001", courseId).andExpect(status().isConflict());
+        enroll("S002", courseId).andExpect(status().isOk());
+        enroll("S003", courseId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("WAITLISTED"))
+                .andExpect(jsonPath("$.waitlistPosition").value(1));
+        enroll("S004", courseId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.rejectionReason").isNotEmpty());
+        mvc.perform(get("/getCourses").param("courseId", courseId))
+                .andExpect(jsonPath("$.status").value("FULL"));
+
+        mvc.perform(delete("/enrollStudent").param("studentId", "S003").param("courseId", courseId))
+                .andExpect(status().isConflict());
+        mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", courseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("DROPPED"));
+        mvc.perform(get("/studentStatus").param("studentId", "S003").param("courseId", courseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.student.studentId").value("S003"))
+                .andExpect(jsonPath("$.enrollmentStatus").value("ENROLLED"))
+                .andExpect(jsonPath("$.waitlistPosition").doesNotExist());
+        mvc.perform(get("/getCourses").param("courseId", courseId))
+                .andExpect(jsonPath("$.availableSeats").value(0))
+                .andExpect(jsonPath("$.availableWaitlistSpots").value(1))
+                .andExpect(jsonPath("$.status").value("WAITLISTING"));
+    }
+
+    @Test
+    void validatesIdentifiersAndReportsMissingPrerequisites() throws Exception {
+        String courseId = courses.getCourses().stream()
+                .filter(course -> course.courseCode().equals("CS201"))
+                .findFirst().orElseThrow().courseId().toString();
+
+        enroll(" ", courseId).andExpect(status().isBadRequest());
+        enroll("S001", "invalid").andExpect(status().isBadRequest());
+        enroll("unknown", courseId).andExpect(status().isNotFound());
+        enroll("S001", UUID.randomUUID().toString()).andExpect(status().isNotFound());
+        mvc.perform(get("/studentStatus").param("studentId", " ").param("courseId", courseId))
+                .andExpect(status().isBadRequest());
+        enroll("S004", courseId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.enrollmentStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.missingPrerequisiteCourseCodes[0]").value("CS101"));
+    }
+
+    private ResultActions enroll(String studentId, String courseId) throws Exception {
+        return mvc.perform(post("/enrollStudent").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"studentId":"%s","courseId":"%s"}
+                        """.formatted(studentId, courseId)));
+    }
+}

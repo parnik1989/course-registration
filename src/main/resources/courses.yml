@@ -1,0 +1,12 @@
+course-registration:
+  courses:
+    - course-code: CS101
+      course-name: Introduction to Computer Science
+      total-strength: 30
+    - course-code: CS201
+      course-name: Data Structures
+      total-strength: 25
+      prerequisite-course-codes: [CS101]
+    - course-code: MATH101
+      course-name: Discrete Mathematics
+      total-strength: 20

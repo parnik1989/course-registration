@@ -1,3 +1,9 @@
 spring:
   application:
     name: course-registration-service
+  config:
+    import: [classpath:courses.yml, classpath:students.yml]
+
+springdoc:
+  swagger-ui:
+    use-root-path: true
