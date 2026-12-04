@@ -6,6 +6,7 @@ A Java 21 and Spring Boot 3 REST service for managing courses and student enroll
 
 - A JDK 21 distribution for your operating system. Set `JAVA_HOME` to the JDK installation directory, add its `bin` directory to `PATH`, and confirm that `java -version` reports Java 21.
 - Git to clone the repository, or a downloaded copy of the project.
+- Gradle 8.13 if you want to run `gradle` directly. Download and extract the distribution, add the extracted `gradle-8.13/bin` directory to `PATH`, then open a new terminal and confirm that `gradle --version` reports 8.13. On macOS or Linux, update `PATH` in your shell profile. On Windows, add the `bin` directory to your user `Path` environment variable. The included wrapper (`./gradlew` or `gradlew.bat`) downloads Gradle 8.13 automatically and requires no separate Gradle installation or PATH entry.
 - Internet access on the first build so the Gradle Wrapper can download Gradle and dependencies. The project uses in-memory storage and needs no database or credentials.
 
 ## Clone, build, and run
