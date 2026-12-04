@@ -101,6 +101,8 @@ The service loads defaults from `src/main/resources/courses.yml` on startup. All
 | `DELETE /enrollStudent?studentId=<id>&courseId=<uuid>` | Returns `200 OK` with the student's `DROPPED` status. The first eligible student on the waitlist is promoted in the same operation. |
 | `GET /studentStatus?studentId=<id>&courseId=<uuid>` | Returns `200 OK` with student details, current eligibility, missing prerequisites, enrollment status, and any rejection reason or waitlist position. |
 
+A student is eligible when their completed courses include every prerequisite course code. When a seat opens, the service rechecks waitlisted students in arrival order. A candidate who no longer meets the prerequisites is removed from the waitlist and marked `REJECTED` with the missing codes. The service checks the next candidate and leaves the seat open if nobody qualifies. A rejected or dropped student can make a new enrollment request.
+
 Waitlist positions start at 1. A known student with no enrollment attempt for the course has a null enrollment status. Unknown students or courses return `404`, invalid inputs return `400`, and duplicate active registrations or attempts to drop a course without an enrolled status return `409`.
 
 The service loads default students from `src/main/resources/students.yml`. For example, `S001` has completed `CS101` and is eligible for `CS201`, while `S003` is missing that prerequisite. Student enrollment state is held in memory.

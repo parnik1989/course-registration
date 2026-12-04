@@ -79,6 +79,36 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.missingPrerequisiteCourseCodes[0]").value("CS101"));
     }
 
+    @Test
+    void invalidAndRepeatedDropsPreserveCapacityAndWaitlist() throws Exception {
+        String courseId = courses.createCourse(new CreateCourseRequest(
+                "TEST-DROPS", "Drop validation", 4, List.of())).courseId().toString();
+
+        for (String studentId : List.of("S001", "S002", "S003", "S004")) {
+            enroll(studentId, courseId).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.enrollmentStatus").value("ENROLLED"));
+        }
+
+        mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", "invalid"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/enrollStudent").param("studentId", "unknown").param("courseId", courseId))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/getCourses").param("courseId", courseId))
+                .andExpect(jsonPath("$.availableSeats").value(0))
+                .andExpect(jsonPath("$.availableWaitlistSpots").value(2));
+
+        mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", courseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("DROPPED"));
+        mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", courseId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Only an enrolled student can drop this course."));
+        mvc.perform(get("/getCourses").param("courseId", courseId))
+                .andExpect(jsonPath("$.availableSeats").value(1))
+                .andExpect(jsonPath("$.availableWaitlistSpots").value(2))
+                .andExpect(jsonPath("$.status").value("OPEN"));
+    }
+
     private ResultActions enroll(String studentId, String courseId) throws Exception {
         return mvc.perform(post("/enrollStudent").contentType(MediaType.APPLICATION_JSON)
                 .content("""
