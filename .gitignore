@@ -1,0 +1,26 @@
+# Gradle and Java
+.gradle/
+build/
+out/
+*.class
+
+# IDE and OS metadata
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+application-local.*
+application-secrets.*
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
