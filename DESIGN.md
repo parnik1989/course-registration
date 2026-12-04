@@ -12,6 +12,11 @@ One Spring Boot 3 service handles HTTP requests and owns the state. Enrollment, 
 
 Java 21 is the configured toolchain. Records make the data passed between layers explicit, and Java 21 provides `LinkedHashMap.firstEntry()` for reading the queue head. The Gradle 8.13 wrapper gives developers and CI the same build and test commands. In-memory storage keeps the assessment runnable without provisioning a database.
 
+![Architecture diagram showing the controller, service, validator, and repository layers](docs/diagrams/architecture.png)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart TD
     Client["HTTP client or Swagger UI"] --> Controller["Controllers and request DTOs"]
@@ -21,6 +26,8 @@ flowchart TD
     Repository --> State["CourseEnrollments and student records in memory"]
     Controller -. exceptions .-> Advice["CourseExceptionHandler"]
 ```
+
+</details>
 
 Controllers bind input and return DTOs. Spring validates enrollment request fields, while `CourseService` calls `CourseValidator` for course creation. `EnrollmentService` owns the registration rules and calls `EligibilityValidator` for prerequisite checks. Repositories own the collections and provide course snapshots. At startup, configuration loads [courses.yml](src/main/resources/courses.yml) through `CourseService` and stores [students.yml](src/main/resources/students.yml) records in the student repository.
 
@@ -57,6 +64,11 @@ Malformed input returns `400`, unknown IDs return `404`, and conflicting operati
 
 A student is eligible when their completed-course set contains every prerequisite code. A course with no prerequisites is open to any known student with respect to eligibility. Course creation trims and uppercases course and prerequisite codes. The eligibility check compares strings exactly, so completed codes in the seed file use the same format.
 
+![Enrollment state transitions between enrolled, waitlisted, rejected, and dropped](docs/diagrams/enrollment-states.png)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 stateDiagram-v2
     state "No record" as NoRecord
@@ -74,6 +86,8 @@ stateDiagram-v2
     DROPPED --> WAITLISTED: Eligible retry with seats occupied
     DROPPED --> REJECTED: Retry missing prerequisite
 ```
+
+</details>
 
 On a valid drop, the service records `DROPPED` and reads the head of the queue. It fetches the candidate's current student record and rechecks prerequisites. If eligibility fails, it moves the candidate to `REJECTED` with the missing prerequisites and checks the next entry. The first eligible candidate takes the seat. If the queue empties, the seat stays open. A rejected student can retry later and joins at the tail if eligible and all seats are occupied.
 
