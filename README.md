@@ -32,7 +32,11 @@ On Windows PowerShell:
 
 Keep the terminal running and visit [http://localhost:8080/](http://localhost:8080/). The application root opens Swagger UI. Pick an endpoint and select **Try it out** to send a request. The raw OpenAPI document is available at [/v3/api-docs](http://localhost:8080/v3/api-docs).
 
-To try enrollment, run `GET /getCourses` in Swagger UI, copy the UUID for `CS201`, and use it in `POST /enrollStudent` with student ID `S001` or `S003` to compare eligible and ineligible results.
+To try the full flow in Swagger UI, run `GET /getCourses` and copy the UUID for `DEMO201`, which has two seats and requires `CS101`.
+
+1. Submit `POST /enrollStudent` in order for `S001`, `S002`, `S005`, and `S006`. The first two enroll and the next two receive waitlist positions 1 and 2.
+2. Submit the same request for `S003` or `S004`. Both are missing `CS101` and receive `REJECTED`.
+3. Drop `S001` with `DELETE /enrollStudent`. Use `GET /studentStatus` to check that `S005` is enrolled and `S006` is now first on the waitlist.
 
 Press Ctrl+C to stop the server. To use another port, run `./gradlew bootRun --args=--server.port=8081` on macOS or Linux, or `.\gradlew.bat bootRun --args=--server.port=8081` in PowerShell, then open port 8081 in the browser.
 
@@ -89,7 +93,7 @@ Example JSON body for `POST /createCourse`:
 
 The course code, name, and positive total strength are required. The prerequisite list defaults to empty. Course codes are trimmed and uppercased before the uniqueness check. Invalid requests return `400`, unknown course IDs return `404`, and duplicate codes return `409`.
 
-Responses include available seats, waitlist capacity, available waitlist spots, and current status. Waitlist capacity is half the total strength rounded down. Status is `OPEN` while enrollment seats are available, `WAITLISTING` when only waitlist spots are available, and `FULL` when both capacities are exhausted.
+Responses include `availableSeats`, `waitlistedCount`, and current status. A course is `OPEN` while enrollment seats are available and `WAITLISTING` once all seats are taken. Eligible students can join an uncapped FIFO waitlist when all seats are taken.
 
 The service loads defaults from `src/main/resources/courses.yml` on startup. All courses start with zero enrolled and waitlisted students. Data is held in memory, and startup generates new IDs for the defaults.
 
@@ -106,3 +110,9 @@ A student is eligible when their completed courses include every prerequisite co
 Waitlist positions start at 1. A known student with no enrollment attempt for the course has a null enrollment status. Unknown students or courses return `404`, invalid inputs return `400`, and duplicate active registrations or attempts to drop a course without an enrolled status return `409`.
 
 The service loads default students from `src/main/resources/students.yml`. For example, `S001` has completed `CS101` and is eligible for `CS201`, while `S003` is missing that prerequisite. Student enrollment state is held in memory.
+
+## Enrollment design and limitations
+
+Each course holds its enrollment and FIFO waitlist in memory. One lock per course makes enrollment, a drop with promotion, and course capacity reads atomic for that course. The number of enrolled students cannot exceed the course strength, and a student has at most one current status per course. Course responses derive available seats and waitlist size from that same state.
+
+The lock coordinates requests within one service instance. A restart clears registrations, and separate instances do not share state. Eligibility uses completed course codes from the student records. The API has no operation to edit those codes, so the promotion-time revalidation scenario is demonstrated by an automated test.

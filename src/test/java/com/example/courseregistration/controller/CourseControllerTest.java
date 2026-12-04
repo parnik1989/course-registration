@@ -47,8 +47,9 @@ class CourseControllerTest {
                 .andExpect(jsonPath("$.courseCode").value("CS301"))
                 .andExpect(jsonPath("$.prerequisiteCourseCodes[0]").value("CS201"))
                 .andExpect(jsonPath("$.availableSeats").value(5))
-                .andExpect(jsonPath("$.availableWaitlistSpots").value(2))
-                .andExpect(jsonPath("$.waitlistCapacity").value(2))
+                .andExpect(jsonPath("$.waitlistedCount").value(0))
+                .andExpect(jsonPath("$.waitlistCapacity").doesNotExist())
+                .andExpect(jsonPath("$.availableWaitlistSpots").doesNotExist())
                 .andExpect(jsonPath("$.status").value("OPEN"))
                 .andReturn().getResponse().getHeader("Location");
 

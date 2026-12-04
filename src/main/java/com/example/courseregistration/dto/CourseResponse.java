@@ -11,14 +11,13 @@ public record CourseResponse(
         String courseName,
         int totalStrength,
         List<String> prerequisiteCourseCodes,
-        int waitlistCapacity,
         int availableSeats,
-        int availableWaitlistSpots,
+        int waitlistedCount,
         CourseStatus status) {
 
     public static CourseResponse from(Course course) {
         return new CourseResponse(course.courseId(), course.courseCode(), course.courseName(),
-                course.totalStrength(), course.prerequisiteCourseCodes(), course.waitlistCapacity(),
-                course.availableSeats(), course.availableWaitlistSpots(), course.status());
+                course.totalStrength(), course.prerequisiteCourseCodes(),
+                course.availableSeats(), course.waitlistedCount(), course.status());
     }
 }

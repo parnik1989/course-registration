@@ -50,10 +50,8 @@ public class EnrollmentService {
                 enrollment = registrations.save(studentId, REJECTED, prerequisiteRejection(missing));
             } else if (course.availableSeats() > 0) {
                 enrollment = registrations.save(studentId, ENROLLED, null);
-            } else if (course.availableWaitlistSpots() > 0) {
-                enrollment = registrations.save(studentId, WAITLISTED, null);
             } else {
-                enrollment = registrations.save(studentId, REJECTED, "The course and its waitlist are full.");
+                enrollment = registrations.save(studentId, WAITLISTED, null);
             }
             return response(student, courseId, missing, enrollment, registrations);
         }

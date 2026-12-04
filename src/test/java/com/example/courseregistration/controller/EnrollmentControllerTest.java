@@ -30,34 +30,44 @@ class EnrollmentControllerTest {
 
     @Test
     void enrollsWaitlistsRejectsAndPromotesThroughHttp() throws Exception {
-        String courseId = courses.createCourse(
-                new CreateCourseRequest("TEST-ENROLL", "Enrollment test", 2, List.of())).courseId().toString();
+        String courseId = courses.getCourses().stream()
+                .filter(course -> course.courseCode().equals("DEMO201"))
+                .findFirst().orElseThrow().courseId().toString();
         enroll("S001", courseId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.enrollmentStatus").value("ENROLLED"));
         enroll("S001", courseId).andExpect(status().isConflict());
         enroll("S002", courseId).andExpect(status().isOk());
-        enroll("S003", courseId).andExpect(status().isOk())
+        enroll("S005", courseId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.enrollmentStatus").value("WAITLISTED"))
                 .andExpect(jsonPath("$.waitlistPosition").value(1));
+        enroll("S005", courseId).andExpect(status().isConflict());
+        enroll("S006", courseId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("WAITLISTED"))
+                .andExpect(jsonPath("$.waitlistPosition").value(2));
         enroll("S004", courseId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.enrollmentStatus").value("REJECTED"))
                 .andExpect(jsonPath("$.rejectionReason").isNotEmpty());
         mvc.perform(get("/getCourses").param("courseId", courseId))
-                .andExpect(jsonPath("$.status").value("FULL"));
+                .andExpect(jsonPath("$.waitlistedCount").value(2))
+                .andExpect(jsonPath("$.status").value("WAITLISTING"));
 
-        mvc.perform(delete("/enrollStudent").param("studentId", "S003").param("courseId", courseId))
+        mvc.perform(delete("/enrollStudent").param("studentId", "S005").param("courseId", courseId))
                 .andExpect(status().isConflict());
         mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", courseId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enrollmentStatus").value("DROPPED"));
-        mvc.perform(get("/studentStatus").param("studentId", "S003").param("courseId", courseId))
+        mvc.perform(get("/studentStatus").param("studentId", "S005").param("courseId", courseId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.student.studentId").value("S003"))
+                .andExpect(jsonPath("$.student.studentId").value("S005"))
                 .andExpect(jsonPath("$.enrollmentStatus").value("ENROLLED"))
                 .andExpect(jsonPath("$.waitlistPosition").doesNotExist());
+        mvc.perform(get("/studentStatus").param("studentId", "S006").param("courseId", courseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enrollmentStatus").value("WAITLISTED"))
+                .andExpect(jsonPath("$.waitlistPosition").value(1));
         mvc.perform(get("/getCourses").param("courseId", courseId))
                 .andExpect(jsonPath("$.availableSeats").value(0))
-                .andExpect(jsonPath("$.availableWaitlistSpots").value(1))
+                .andExpect(jsonPath("$.waitlistedCount").value(1))
                 .andExpect(jsonPath("$.status").value("WAITLISTING"));
     }
 
@@ -95,7 +105,7 @@ class EnrollmentControllerTest {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/getCourses").param("courseId", courseId))
                 .andExpect(jsonPath("$.availableSeats").value(0))
-                .andExpect(jsonPath("$.availableWaitlistSpots").value(2));
+                .andExpect(jsonPath("$.waitlistedCount").value(0));
 
         mvc.perform(delete("/enrollStudent").param("studentId", "S001").param("courseId", courseId))
                 .andExpect(status().isOk())
@@ -105,7 +115,7 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.detail").value("Only an enrolled student can drop this course."));
         mvc.perform(get("/getCourses").param("courseId", courseId))
                 .andExpect(jsonPath("$.availableSeats").value(1))
-                .andExpect(jsonPath("$.availableWaitlistSpots").value(2))
+                .andExpect(jsonPath("$.waitlistedCount").value(0))
                 .andExpect(jsonPath("$.status").value("OPEN"));
     }
 

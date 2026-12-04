@@ -16,22 +16,11 @@ public record Course(
         prerequisiteCourseCodes = List.copyOf(prerequisiteCourseCodes);
     }
 
-    public int waitlistCapacity() {
-        return totalStrength / 2;
-    }
-
     public int availableSeats() {
         return totalStrength - enrolledCount;
     }
 
-    public int availableWaitlistSpots() {
-        return waitlistCapacity() - waitlistedCount;
-    }
-
     public CourseStatus status() {
-        if (availableSeats() > 0) {
-            return CourseStatus.OPEN;
-        }
-        return availableWaitlistSpots() > 0 ? CourseStatus.WAITLISTING : CourseStatus.FULL;
+        return availableSeats() > 0 ? CourseStatus.OPEN : CourseStatus.WAITLISTING;
     }
 }

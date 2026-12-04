@@ -65,15 +65,15 @@ class EnrollmentServiceTest {
 
         assertThatThrownBy(() -> service.enroll("s4", courseId))
                 .isInstanceOf(EnrollmentConflictException.class);
-        assertThat(service.enroll("s6", courseId).rejectionReason()).contains("full");
+        assertThat(service.enroll("s6", courseId).waitlistPosition()).isEqualTo(3);
         service.drop("s1", courseId);
         assertThat(service.status("s4", courseId).enrollmentStatus()).isEqualTo(ENROLLED);
         assertThat(service.status("s5", courseId).waitlistPosition()).isEqualTo(1);
-        assertThat(service.enroll("s6", courseId).waitlistPosition()).isEqualTo(2);
+        assertThat(service.status("s6", courseId).waitlistPosition()).isEqualTo(2);
     }
 
     @Test
-    void concurrentRequestsRespectCapacityAndRejectDuplicates() throws Exception {
+    void concurrentRequestsRespectSeatCapacityAndRejectDuplicateDrops() throws Exception {
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<EnrollmentStatus>> futures = new ArrayList<>();
@@ -91,11 +91,11 @@ class EnrollmentServiceTest {
             }
             assertThat(outcomes).containsExactlyInAnyOrder(
                     ENROLLED, ENROLLED, ENROLLED, ENROLLED, WAITLISTED, WAITLISTED,
-                    REJECTED, REJECTED, REJECTED, REJECTED, REJECTED, REJECTED);
+                    WAITLISTED, WAITLISTED, WAITLISTED, WAITLISTED, WAITLISTED, WAITLISTED);
             Course course = courses.findById(courseId).orElseThrow();
             assertThat(course.enrolledCount()).isEqualTo(4);
-            assertThat(course.waitlistedCount()).isEqualTo(2);
-            assertThat(course.status()).isEqualTo(CourseStatus.FULL);
+            assertThat(course.waitlistedCount()).isEqualTo(8);
+            assertThat(course.status()).isEqualTo(CourseStatus.WAITLISTING);
 
             List<String> enrolled = new ArrayList<>();
             for (int i = 0; i < outcomes.size(); i++) {
@@ -113,8 +113,45 @@ class EnrollmentServiceTest {
             assertThat(secondDrop.get(5, TimeUnit.SECONDS)).isTrue();
             Course afterDrops = courses.findById(courseId).orElseThrow();
             assertThat(afterDrops.enrolledCount()).isEqualTo(4);
-            assertThat(afterDrops.waitlistedCount()).isZero();
+            assertThat(afterDrops.waitlistedCount()).isEqualTo(6);
         }
+    }
+
+    @Test
+    void concurrentDropAndNewEnrollmentPromoteEarliestEligibleWaitlistedStudent() throws Exception {
+        fillCourseAndWaitlist();
+        assertThat(service.enroll("s6", courseId).waitlistPosition()).isEqualTo(3);
+        students.save(new Student("s4", "Student 4", Set.of()));
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var drop = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return service.drop("s0", courseId).enrollmentStatus();
+            });
+            var enroll = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return service.enroll("s7", courseId).enrollmentStatus();
+            });
+            try {
+                assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            } finally {
+                start.countDown();
+            }
+            assertThat(drop.get(5, TimeUnit.SECONDS)).isEqualTo(DROPPED);
+            assertThat(enroll.get(5, TimeUnit.SECONDS)).isEqualTo(WAITLISTED);
+        }
+
+        assertThat(service.status("s4", courseId).enrollmentStatus()).isEqualTo(REJECTED);
+        assertThat(service.status("s5", courseId).enrollmentStatus()).isEqualTo(ENROLLED);
+        assertThat(service.status("s6", courseId).waitlistPosition()).isEqualTo(1);
+        assertThat(service.status("s7", courseId).waitlistPosition()).isEqualTo(2);
+        Course course = courses.findById(courseId).orElseThrow();
+        assertThat(course.availableSeats()).isZero();
+        assertThat(course.waitlistedCount()).isEqualTo(2);
     }
 
     @Test

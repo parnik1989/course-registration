@@ -11,19 +11,17 @@ class CourseTest {
 
     @ParameterizedTest
     @CsvSource({
-        "5, 4, 0, 2, 1, 2, OPEN",
-        "5, 5, 1, 2, 0, 1, WAITLISTING",
-        "5, 5, 2, 2, 0, 0, FULL",
-        "1, 1, 0, 0, 0, 0, FULL"
+        "5, 4, 0, 1, OPEN",
+        "5, 5, 1, 0, WAITLISTING",
+        "5, 5, 10, 0, WAITLISTING",
+        "1, 1, 0, 0, WAITLISTING"
     })
     void derivesCapacityAvailabilityAndStatus(int strength, int enrolled, int waitlisted,
-            int capacity, int seats, int spots, CourseStatus status) {
+            int seats, CourseStatus status) {
         Course course = new Course(UUID.randomUUID(), "CS101", "Computer Science",
                 strength, List.of(), enrolled, waitlisted);
 
-        assertThat(course.waitlistCapacity()).isEqualTo(capacity);
         assertThat(course.availableSeats()).isEqualTo(seats);
-        assertThat(course.availableWaitlistSpots()).isEqualTo(spots);
         assertThat(course.status()).isEqualTo(status);
     }
 }

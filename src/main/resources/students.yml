@@ -12,3 +12,9 @@ course-registration:
     - student-id: S004
       student-name: Divya Sen
       completed-course-codes: []
+    - student-id: S005
+      student-name: Elena Das
+      completed-course-codes: [CS101]
+    - student-id: S006
+      student-name: Farah Ali
+      completed-course-codes: [CS101]

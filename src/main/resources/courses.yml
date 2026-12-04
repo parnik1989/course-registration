@@ -10,3 +10,7 @@ course-registration:
     - course-code: MATH101
       course-name: Discrete Mathematics
       total-strength: 20
+    - course-code: DEMO201
+      course-name: Enrollment Demonstration
+      total-strength: 2
+      prerequisite-course-codes: [CS101]

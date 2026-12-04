@@ -16,3 +16,11 @@
 ## Build evidence
 
 Ran `./gradlew --offline --no-daemon clean build` with Java 21. All 19 tests passed, including the new HTTP drop regression and the existing concurrency tests.
+
+## Original assessment alignment
+
+**Prompt used** — The user asked to review the original assessment, remove the 50% waitlist cap, seed a two-seat demonstration course with eligible and ineligible students, and test simultaneous enrollment and drop against an existing queue.
+
+**AI response and disposition** — Accepted the assessment's uncapped FIFO policy and kept the existing per-course lock. Replaced finite-waitlist fields with a queue count in the course response and documented the seeded walkthrough. The application retains its existing course and enrollment routes.
+
+**Verification** — The demo controller test exercises two enrollments, two waitlist entries, prerequisite rejection, and FIFO promotion. The concurrent service test verifies that a drop skips an ineligible queue head and promotes the earliest eligible learner ahead of the concurrent new request. Java 21 and `./gradlew --offline --no-daemon clean build` passed all 20 tests.
