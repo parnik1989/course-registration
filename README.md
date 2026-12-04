@@ -36,7 +36,22 @@ To try enrollment, run `GET /getCourses` in Swagger UI, copy the UUID for `CS201
 
 Press Ctrl+C to stop the server. To use another port, run `./gradlew bootRun --args=--server.port=8081` on macOS or Linux, or `.\gradlew.bat bootRun --args=--server.port=8081` in PowerShell, then open port 8081 in the browser.
 
-The build includes the automated tests. To run only the tests, use `./gradlew test` or `.\gradlew.bat test`. After a successful build, you can also launch the packaged application with `java -jar build/libs/course-registration-service-0.0.1-SNAPSHOT.jar`.
+The build includes the automated tests. To run only the tests, use `./gradlew test` or `.\gradlew.bat test`. After a successful build, you can also launch the packaged application with `java -jar build/libs/course-registration-service.jar`.
+
+## Run with Docker
+
+GitHub Actions builds and tests pull requests to `main`. Successful builds pushed to `main` publish Linux images for AMD64 and ARM64 to GitHub Container Registry, tagged `latest` and `sha-<full-commit-sha>`. You can also run the workflow manually from GitHub Actions on `main`.
+
+On a machine with Docker, pull and run the published image:
+
+```sh
+docker pull ghcr.io/parnik1989/course-registration:latest
+docker run --rm -p 8080:8080 ghcr.io/parnik1989/course-registration:latest
+```
+
+Open [Swagger UI](http://localhost:8080/). If the package is private, run `docker login ghcr.io` first with your GitHub username and a classic personal access token that has `read:packages` scope and access to the package. Use the commit-specific tag instead of `latest` to deploy a particular build. Course and enrollment changes reset when the container restarts.
+
+To build the image locally, run `./gradlew build` (or `.\gradlew.bat build` on Windows), then run `docker build -t course-registration-service .`.
 
 ## Package structure
 
