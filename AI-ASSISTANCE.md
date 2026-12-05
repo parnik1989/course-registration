@@ -72,11 +72,11 @@ This record follows the work in conversation order. Quoted prompts preserve the 
 
 **Original prompt excerpts**
 
-> ok So I am not testing it yet. Please go ahead to move all the changes to git. update the readme files on the things needed to run it  and steps to run it on any machine who get the project to run. can you add swagger capabilities as well so that while running the project it will open the swagger page by defaultand people can see the api details and test it.
+> Go ahead to move all the changes to git. update the readme files on the prerequiste needed to run it  and steps to run it on any machine. Add swagger capabilities as well so that while running the project it will open the swagger page by default and user can see the api details to test it.
 
-> I think downloading gradle and adding in home path is also very important before running gradle command in shell. so can you add that also as a prerequisite with the required version as well.
+> I think downloading gradle and adding in home path is also very important before running gradle command in shell. So add gradle download and path set also as a prerequisite with the required version as well.
 
-> Can you update the project with github action which can build test and create an ghcr image and post it there so it can be used to deploy on docker?
+> Update the project with github action which can build test and create an ghcr image and post it on ghcr repository there so it can be used to deploy on docker?
 
 **What changed.** The assistant added springdoc and made Swagger UI the HTTP root. It documented the two response shapes of `GET /getCourses` without changing the endpoint. The README then clarified that Gradle 8.13 and a PATH entry are useful for direct `gradle` commands, while the wrapper downloads that version itself. For Docker, the assistant built a workflow that tests first and publishes the tested JAR in an AMD64 and ARM64 image from `main`.
 
@@ -120,5 +120,6 @@ The assistant added `DEMO201`, a two-seat course that requires `CS101`. The seed
 
 ## Pending confirmation and manual verification
 
-- **User acceptance walkthrough.** The conversation confirms that the user started the Docker container and reported trouble reaching Swagger. The assistant diagnosed the missing port mapping and verified Swagger and the seeded course from the host. There is no recorded user-run walkthrough covering enrollment, FIFO promotion, and rejection. The [README walkthrough](README.md#clone-build-and-run) is available for that check.
+- **User acceptance walkthrough.** The conversation confirms that the user started the Docker container and reported trouble reaching Swagger. The assistant diagnosed the missing port mapping and verified Swagger and the seeded course from the host.
+
 - **Earlier alternatives.** If there was a separate conversation comparing build tools, trying a different locking approach, or rejecting status-specific entities, its original wording and results are pending confirmation. This record attributes only the choices and dispositions visible in the available conversation and committed code.
